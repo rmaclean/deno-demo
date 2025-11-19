@@ -3,6 +3,7 @@
     "dev": "deno run --unstable-kv --allow-env=TERM main.ts"
   },
   "imports": {
+    "@hono/hono": "jsr:@hono/hono@^4.10.6",
     "@inquirer/prompts": "npm:@inquirer/prompts@^8.0.1",
     "@std/assert": "jsr:@std/assert@1",
     "@std/uuid": "jsr:@std/uuid@^1.0.9"

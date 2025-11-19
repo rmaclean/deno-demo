@@ -1,5 +1,5 @@
 import { v1 } from "@std/uuid";
-import { select, Separator } from "@inquirer/prompts";
+import { Hono } from "@hono/hono";
 
 interface Task {
   id: string;
@@ -51,45 +51,36 @@ const getAllTasks = async (): Promise<Task[]> => {
   return result;
 };
 
-console.log("Your tasks");
-const tasks = await getAllTasks();
+const app = new Hono();
 
-for (const task of tasks) {
-  console.log(`${task.name} - ${task.done ? "DONE" : "TODO"}`);
-}
-console.log("");
+app.get("/", async (c) => c.json(await getAllTasks()));
 
-const whatNext = await select<"Add" | "Mark Done" | "Quit">({
-  message: "What do you want to do next?",
-  choices: ["Add", "Mark Done", "Quit"],
+app.post("/", async (c) => {
+  const body = await c.req.json();
+  const id = await addToDo(body.title);
+  return c.text(id, 201);
 });
 
-if (whatNext == "Add") {
-  const taskName = prompt("Task name? ");
-  if (!taskName) {
-    Deno.exit(0);
+app.get("/:id", async (c) => {
+  const id = c.req.param("id");
+  const task = await getATask(id);
+  if (!task) {
+    return c.status(404);
   }
 
-  await addToDo(taskName);
-}
+  return c.json(task);
+});
 
-if (whatNext == "Mark Done") {
-  const tasksForChoices = tasks.filter((t) => !t.done).map((t) => {
-    return {
-      name: t.name,
-      value: t.id,
-    };
-  });
-
-  const taskToMarkDone = await select<string | null>({
-    message: "Task to mark as done",
-    choices: [...tasksForChoices, new Separator(), {
-      name: "[ Mark None ]",
-      value: null,
-    }],
-  });
-
-  if (taskToMarkDone) {
-    await markATaskComplete(taskToMarkDone);
+app.put("/:id", async (c) => {
+  const id = c.req.param("id");
+  const task = await getATask(id);
+  if (!task) {
+    return c.status(404);
   }
-}
+
+  await markATaskComplete(id);
+  c.status(204);
+  return c.body(null);
+});
+
+Deno.serve(app.fetch);
