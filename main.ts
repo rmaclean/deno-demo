@@ -7,9 +7,9 @@ interface Task {
   done: boolean;
 }
 
-const kv = await Deno.openKv();
-
 const addToDo = async (name: string): Promise<string> => {
+  const kv = await Deno.openKv();
+
   const id = v1.generate();
   const task: Task = {
     id,
@@ -23,6 +23,8 @@ const addToDo = async (name: string): Promise<string> => {
 };
 
 const getATask = async (id: string): Promise<Task | null> => {
+  const kv = await Deno.openKv();
+
   const record = await kv.get<Task>(["tasks", id]);
   if (!record) {
     return null;
@@ -32,6 +34,8 @@ const getATask = async (id: string): Promise<Task | null> => {
 };
 
 const markATaskComplete = async (id: string) => {
+  const kv = await Deno.openKv();
+
   const task = await getATask(id);
   if (!task) {
     return;
@@ -42,6 +46,8 @@ const markATaskComplete = async (id: string) => {
 };
 
 const getAllTasks = async (): Promise<Task[]> => {
+  const kv = await Deno.openKv();
+
   const tasks = kv.list<Task>({ prefix: ["tasks"] });
   const result: Task[] = [];
   for await (const record of tasks) {
